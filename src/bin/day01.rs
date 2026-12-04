@@ -1,9 +1,9 @@
 use std::fs;
 use std::collections;
 
-fn move_items_and_insert_number(top: &mut [(String, i32); 3], pos: usize, number: &str, count: i32) {
+fn move_items_and_insert_number(top: &mut [(String, i32); 3], pos: usize, number: String, count: i32) {
     top[pos..].rotate_right(1);
-    top[pos] = (number.to_string(), count);
+    top[pos] = (number, count);
 }
 
 fn part1(input: &str) -> u64 {
