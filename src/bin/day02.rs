@@ -5,7 +5,6 @@ use unicode_segmentation::UnicodeSegmentation;
 
 
 const PATH_ORDER: [&str; 6] = ["r", "o", "y", "g", "b", "v"];
-const SLICABLE_PATH_ORDER: [&str; 12] = ["r", "o", "y", "g", "b", "v", "r", "o", "y", "g", "b", "v"];
 
 
 type DistHashmap<'a> = HashMap<&'a str, HashMap<&'a str, i8>>;
@@ -31,11 +30,13 @@ fn get_dist_hashmap(path_order: [&str; 6]) -> DistHashmap {
 }
 
 
-fn get_distance_order(path_order: [&str; 6]) -> HashMap<&str, [&str; 6]> {
+// Per waypoint: all waypoints sorted furthest-first, so part2 can take the first one still in the input.
+fn get_distance_order<'a>(path_order: [&'a str; 6], dist_hashmap: &DistHashmap) -> HashMap<&'a str, [&'a str; 6]> {
     let mut waypoint_distance_order: HashMap<&str, [&str; 6]> = HashMap::new();
-    let number_of_waypoints: usize = path_order.len();
-    for (i, waypoint) in path_order.into_iter().enumerate() {
-        waypoint_distance_order.insert(waypoint, SLICABLE_PATH_ORDER[i..(i + number_of_waypoints)].try_into().unwrap());
+    for waypoint in path_order.into_iter() {
+        let mut order = path_order;
+        order.sort_by_key(|to| std::cmp::Reverse(get_distance(dist_hashmap, waypoint, to)));
+        waypoint_distance_order.insert(waypoint, order);
     }
     return waypoint_distance_order;
 }
@@ -63,17 +64,25 @@ fn part1(input: &str) -> i64 {
 
 fn part2(input: &str) -> i64 {
     let dist_hashmap = get_dist_hashmap(PATH_ORDER);
-    let distance_order = get_distance_order(PATH_ORDER);
+    let distance_order = get_distance_order(PATH_ORDER, &dist_hashmap);
+    let mut remaining: Vec<&str> = input.trim().graphemes(true).collect();
+    if let Some(bad) = remaining.iter().find(|w| !PATH_ORDER.contains(*w)) {
+        panic!("unknown waypoint {bad:?} in input");
+    }
     let mut last_waypoint: &str = "r";
-
-
-
+    let mut distance: i64 = 0;
+    while !remaining.is_empty() {
+        for candidate in distance_order[last_waypoint] {
+            if let Some(pos) = remaining.iter().position(|w| *w == candidate) {
+                remaining.swap_remove(pos);
+                distance += get_distance(&dist_hashmap, last_waypoint, candidate) as i64;
+                last_waypoint = candidate;
+                break;
+            }
+        }
+    }
+    return distance
 }
-
-
-
-
-
 
 
 fn main() {
@@ -84,4 +93,6 @@ fn main() {
 
     println!("Part Example: {}", part1(&input_example));
     println!("Part 1: {}", part1(&input));
+    println!("Part 2 Example: {}", part2(&input_example));
+    println!("Part 2: {}", part2(&input2));
 }
