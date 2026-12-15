@@ -3,7 +3,6 @@ use std::fs;
 const POSSIBLE_BARCODES: [&str; 6]  = ["r", "o", "y", "g", "b", "v"];
 const WILDCARD_CHAR: u8 = b'?';
 
-/// True if every position matches the first occurrence of its column, wildcards matching anything.
 fn has_period(barcode: &[u8], period: usize) -> bool {
     let mut columns = vec![WILDCARD_CHAR; period];
     for (i, &value) in barcode.iter().enumerate() {
@@ -20,25 +19,23 @@ fn has_period(barcode: &[u8], period: usize) -> bool {
     true
 }
 
+fn smallest_period(barcode: &[u8]) -> usize {
+    (1..=barcode.len())
+        .find(|&period| has_period(barcode, period))
+        .unwrap_or(barcode.len())
+}
+
 fn part1(input: &str) -> i64 {
     input
-        .trim()
         .lines()
-        .map(|line| {
-            let barcode = line.as_bytes();
-            (1..=barcode.len())
-                .find(|&period| has_period(barcode, period))
-                .unwrap_or(barcode.len()) as i64
-        })
+        .map(|line| smallest_period(line.as_bytes()) as i64)
         .sum()
 }
 
 
 fn part2(input: &str) -> i64 {
-    let barcodes: Vec<&[u8]> = input.trim().lines().map(|l| l.as_bytes()).collect();
-    let number_of_lines: usize = barcodes.len();
-
-    return 0.0 as i64;
+    let barcode: String = input.lines().collect();
+    smallest_period(barcode.as_bytes()) as i64
 }
 
 
