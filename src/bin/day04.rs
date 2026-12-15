@@ -1,49 +1,37 @@
-use std::cmp::max;
-use std::cmp::min;
 use std::fs;
-use std::collections;
-use std::collections::{HashMap, HashSet};
-use unicode_segmentation::UnicodeSegmentation;
 
 const POSSIBLE_BARCODES: [&str; 6]  = ["r", "o", "y", "g", "b", "v"];
 const WILDCARD_CHAR: u8 = b'?';
 
-fn part1(input: &str) -> i64 {
-    let barcodes: Vec<&[u8]> = input.trim().lines().map(|l| l.as_bytes()).collect();
-    let mut number_instructions: i64 = 0 as i64;
-    for barcode in barcodes {
-        let mut barcode_length: i64 = barcode.len() as i64;
-        for seq_length in 1..barcode_length {
-            let mut number_seqs = barcode_length / seq_length as i64;
-            let mut values_different: bool = false;
-            for column_number in 0..seq_length {
-                let mut column_value: u8 = WILDCARD_CHAR;
-                if values_different {
-                    break
-                }
-                for row_number in 0..number_seqs {
-                    let value = barcode[(row_number*seq_length+column_number) as usize];
-                    if value == column_value || column_value == WILDCARD_CHAR {
-                        if column_value == WILDCARD_CHAR && value != WILDCARD_CHAR {
-                            column_value = value
-                        }
-                    } else {
-                        values_different = true;
-                        break
-                    }
-                }
-            }
-            if !values_different {
-                break
-            }
-            println!("seq length{}",seq_length);
+/// True if every position matches the first occurrence of its column, wildcards matching anything.
+fn has_period(barcode: &[u8], period: usize) -> bool {
+    let mut columns = vec![WILDCARD_CHAR; period];
+    for (i, &value) in barcode.iter().enumerate() {
+        if value == WILDCARD_CHAR {
+            continue;
+        }
+        let column = &mut columns[i % period];
+        if *column == WILDCARD_CHAR {
+            *column = value;
+        } else if *column != value {
+            return false;
         }
     }
-
-    return 0.0 as i64
+    true
 }
 
-
+fn part1(input: &str) -> i64 {
+    input
+        .trim()
+        .lines()
+        .map(|line| {
+            let barcode = line.as_bytes();
+            (1..=barcode.len())
+                .find(|&period| has_period(barcode, period))
+                .unwrap_or(barcode.len()) as i64
+        })
+        .sum()
+}
 
 
 fn part2(input: &str) -> i64 {
