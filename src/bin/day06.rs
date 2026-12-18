@@ -50,7 +50,7 @@ fn part1(input_edges: &str) -> i64 {
 }
 
 
-fn part2(input_edges: &str) -> i64 {
+fn part2(input_edges: &str, targets: [(i64, i64); 3], query: i64) -> (i64, i64) {
     let edges = parse_edges(input_edges);
     // node ids are not contiguous, so the grid size comes from the node count
     let side_length = edges.len().isqrt();
@@ -95,13 +95,33 @@ fn part2(input_edges: &str) -> i64 {
         }
     }
 
-    let first_target_coord = (47, 30);
-    let second_target_coord = (29, 59);
-    let third_target_coord = (56, 35);
+    let mut pos: HashMap<i64, (i64, i64)> = HashMap::new();
+    for i in 0..side_length {
+        for j in 0..side_length {
+            pos.insert(matrix[i][j], (i as i64, j as i64));
+        }
+    }
 
-    
+    // Rotation, flip and spacing all fit in one 2x2 matrix, so solving for it from the
+    // three anchor lights avoids trying the 8 orientations one by one.
+    let [t1, t2, t3] = targets;
+    let p1 = pos[&1];
+    let u = (pos[&2].0 - p1.0, pos[&2].1 - p1.1);
+    let v = (pos[&3].0 - p1.0, pos[&3].1 - p1.1);
+    let tu = (t2.0 - t1.0, t2.1 - t1.1);
+    let tv = (t3.0 - t1.0, t3.1 - t1.1);
+    let det = u.0 * v.1 - u.1 * v.0;
+    assert!(det != 0, "lights 1, 2 and 3 are on one line, orientation is ambiguous");
+    let a = [
+        [(tu.0 * v.1 - tv.0 * u.1) / det, (tv.0 * u.0 - tu.0 * v.0) / det],
+        [(tu.1 * v.1 - tv.1 * u.1) / det, (tv.1 * u.0 - tu.1 * v.0) / det],
+    ];
 
-    return 0
+    let d = (pos[&query].0 - p1.0, pos[&query].1 - p1.1);
+    (
+        t1.0 + a[0][0] * d.0 + a[0][1] * d.1,
+        t1.1 + a[1][0] * d.0 + a[1][1] * d.1,
+    )
 }
 
 
@@ -112,6 +132,6 @@ fn main() {
 
     println!("Part Example: {}", part1(&input_example));
     println!("Part 1: {}", part1(&input));
-    println!("Part 2 Example: {}", part2(&input_example));
-    println!("Part 2: {}", part2(&input2));
+    println!("Part 2 Example: {:?}", part2(&input_example, [(11, 20), (10, 22), (12, 20)], 7));
+    println!("Part 2: {:?}", part2(&input2, [(47, 30), (29, 59), (56, 35)], 2026));
 }
