@@ -70,24 +70,36 @@ fn part2(input_edges: &str) -> i64 {
     while !last_cell_arrived {
         let edge_from: &Vec<i64> = &edges[&matrix[i-1][j]];
         let edge_to: &Vec<i64> = &edges[&matrix[i][j-1]];
-        let common_node = edge_from.iter().find( | &&node | edge_to.contains(&node) &&  node != matrix[i-1][j-1]).unwrap();
-        matrix[i][j] = common_node.clone();
+        let common_node = edge_from.iter().find( | &&node | edge_to.contains(&node) &&  node != matrix[i-1][j-1])
+            .unwrap_or_else(|| panic!("no common neighbour at i={i} j={j}"));
+        matrix[i][j] = *common_node;
         if j < side_length - 1 {
-            matrix[i-1][j+1] = *edge_from.iter().find( | &&node | node != matrix[i-1][j-1] && node != matrix[i][j]).unwrap();
+            // only the top row is still unknown; for i >= 2 the row above is complete and an inner
+            // node has four neighbours, so this lookup would be ambiguous
+            if i == 1 {
+                matrix[i-1][j+1] = *edge_from.iter().find( | &&node | node != matrix[i-1][j-1] && node != matrix[i][j])
+                    .unwrap_or_else(|| panic!("no top-row neighbour at j={}", j + 1));
+            }
             j += 1;
         } else {
             j = 1;
             i += 1;
-            matrix[i][0] = *edges[&matrix[i-1][0]].iter().find( | &&node | node != matrix[i-2][0] && node != matrix[i-1][1]).unwrap();
+            matrix[i][0] = *edges[&matrix[i-1][0]].iter().find( | &&node | node != matrix[i-2][0] && node != matrix[i-1][1])
+                .unwrap_or_else(|| panic!("no left-column neighbour at i={i}"));
         }
         if i == side_length - 1 && j == side_length - 1 {
-            let edge_from: &Vec<i64> = &edges[&matrix[i-1][j]];
-            let edge_to: &Vec<i64> = &edges[&matrix[i][j-1]];
-            let common_node = edge_from.iter().find( | &&node | edge_to.contains(&node) &&  node != matrix[i-1][j-1]).unwrap();
-            matrix[i][j] = common_node.clone();
+            let common_node = edges[&matrix[i-1][j]].iter().find( | &&node | edges[&matrix[i][j-1]].contains(&node) &&  node != matrix[i-1][j-1])
+                .unwrap_or_else(|| panic!("no common neighbour at last cell i={i} j={j}"));
+            matrix[i][j] = *common_node;
             last_cell_arrived = true;
         }
     }
+
+    let first_target_coord = (47, 30);
+    let second_target_coord = (29, 59);
+    let third_target_coord = (56, 35);
+
+    
 
     return 0
 }
